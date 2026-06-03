@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mobile Hang Fixer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+    .phone {
+      width: 340px;
+      background: #fff;
+      border-radius: 36px;
+      border: 2px solid #ccc;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+      border-bottom: 1px solid #eee;
+      background: #fff;
+    }
+    .notch {
+      width: 80px; height: 18px;
+      background: #fff;
+      border: 2px solid #ccc;
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+    }
+    .screen-content {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .metric-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric-card {
+      background: #f8f8f8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid #eee;
+    }
+    .metric-label { font-size: 11px; color: #888; margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+    .metric-value { font-size: 20px; font-weight: 600; color: #222; transition: color 0.3s; }
+    .bar-wrap { height: 5px; background: #e0e0e0; border-radius: 4px; margin-top: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease, background 0.5s; }
+    .process-list {
+      background: #f8f8f8;
+      border-radius: 10px;
+      border: 1px solid #eee;
+      overflow: hidden;
+    }
+    .process-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid #eee;
+      font-size: 12px;
+    }
+    .process-item:last-child { border-bottom: none; }
+    .proc-name { color: #222; font-weight: 600; }
+    .proc-mem { color: #888; font-size: 11px; }
+    .proc-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .badge-normal   { background: #EAF3DE; color: #3B6D11; }
+    .badge-high     { background: #FAEEDA; color: #854F0B; }
+    .badge-critical { background: #FCEBEB; color: #A32D2D; }
+    .warning-banner {
+      background: #FAEEDA;
+      border: 1px solid #EF9F27;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      animation: pulse-warn 1.5s ease-in-out infinite;
+    }
+    .warning-banner.visible { display: flex; }
+    @keyframes pulse-warn {
+      0%, 100% { border-color: #EF9F27; background: #FAEEDA; }
+      50%       { border-color: #BA7517; background: #FAC775; }
+    }
+    .warn-title { font-size: 12px; font-weight: 700; color: #633806; }
+    .warn-sub   { font-size: 11px; color: #854F0B; margin-top: 2px; }
+    .fix-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #E24B4A;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      animation: shake 0.6s ease-in-out infinite;
+      font-family: inherit;
+    }
+    .fix-btn.visible { display: flex; }
+    .fix-btn:active { transform: scale(0.97); }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%  { transform: translateX(-3px); }
+      40%  { transform: translateX(3px); }
+      60%  { transform: translateX(-2px); }
+      80%  { transform: translateX(2px); }
+    }
+    .success-banner {
+      background: #EAF3DE;
+      border: 1px solid #97C459;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #27500A;
+      font-weight: 600;
+    }
+    .success-banner.visible { display: flex; }
+    .event-log {
+      background: #f8f8f8;
+      border-radius: 10px;
+      border: 1px solid #eee;
+      padding: 8px 12px;
+      max-height: 90px;
+      overflow-y: auto;
+    }
+    .log-entry { font-size: 11px; color: #888; padding: 2px 0; display: flex; gap: 6px; }
+    .log-time { color: #bbb; min-width: 44px; }
+    .log-warn { color: #854F0B; }
+    .log-fix  { color: #27500A; font-weight: 600; }
+    .sim-controls {
+      padding: 12px 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: 8px;
+    }
+    .sim-btn {
+      flex: 1;
+      padding: 9px;
+      font-size: 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      cursor: pointer;
+      background: #fff;
+      border: 1px solid #ccc;
+    }
+    .sim-btn:hover { background: #f4f4f4; }
+  </style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span id="clock">9:41</span>
+    <div class="notch"></div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <i class="ti ti-wifi" style="font-size:13px"></i>
+      <i class="ti ti-battery-2" style="font-size:13px"></i>
+    </div>
+  </div>
+
+  <div class="screen-content">
+    <div class="section-title">system monitor</div>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-label"><i class="ti ti-cpu" style="font-size:13px"></i> CPU</div>
+        <div class="metric-value" id="cpu-val">24%</div>
+        <div class="bar-wrap"><div class="bar-fill" id="cpu-bar" style="width:24%;background:#639922"></div></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label"><i class="ti ti-database" style="font-size:13px"></i> RAM</div>
+        <div class="metric-value" id="ram-val">41%</div>
+        <div class="bar-wrap"><div class="bar-fill" id="ram-bar" style="width:41%;background:#639922"></div></div>
+      </div>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-label"><i class="ti ti-thermometer" style="font-size:13px"></i> Temp</div>
+        <div class="metric-value" id="temp-val">36°</div>
+        <div class="bar-wrap"><div class="bar-fill" id="temp-bar" style="width:36%;background:#639922"></div></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label"><i class="ti ti-layers-intersect" style="font-size:13px"></i> Threads</div>
+        <div class="metric-value" id="thr-val">12</div>
+        <div class="bar-wrap"><div class="bar-fill" id="thr-bar" style="width:20%;background:#639922"></div></div>
+      </div>
+    </div>
+
+    <div class="section-title">active processes</div>
+    <div class="process-list" id="proc-list">
+      <div class="process-item">
+        <div><div class="proc-name">com.ui.launcher</div><div class="proc-mem">28 MB</div></div>
+        <span class="proc-badge badge-normal">normal</span>
+      </div>
+      <div class="process-item">
+        <div><div class="proc-name">com.android.phone</div><div class="proc-mem">44 MB</div></div>
+        <span class="proc-badge badge-normal">normal</span>
+      </div>
+      <div class="process-item">
+        <div><div class="proc-name">com.google.gms</div><div class="proc-mem">62 MB</div></div>
+        <span class="proc-badge badge-normal">normal</span>
+      </div>
+    </div>
+
+    <div class="warning-banner" id="warn-banner">
+      <i class="ti ti-alert-triangle" style="font-size:18px;color:#BA7517;margin-top:1px"></i>
+      <div>
+        <div class="warn-title">Hang detected!</div>
+        <div class="warn-sub" id="warn-detail">High CPU usage causing system slowdown</div>
+      </div>
+    </div>
+
+    <div class="success-banner" id="success-banner">
+      <i class="ti ti-check" style="font-size:16px;color:#3B6D11"></i>
+      Hang fixed — system restored to normal
+    </div>
+
+    <button class="fix-btn" id="fix-btn">
+      <i class="ti ti-bolt" style="font-size:18px"></i>
+      Fix hang now
+    </button>
+
+    <div class="section-title">event log</div>
+    <div class="event-log" id="event-log">
+      <div class="log-entry"><span class="log-time">09:41:00</span><span>System monitor started</span></div>
+    </div>
+  </div>
+
+  <div class="sim-controls">
+    <button class="sim-btn" onclick="simulateHang()">⚠ Simulate hang</button>
+    <button class="sim-btn" onclick="resetSim()">↺ Reset</button>
+  </div>
+</div>
+
+<script>
+  const cpuVal = document.getElementById('cpu-val');
+  const cpuBar = document.getElementById('cpu-bar');
+  const ramVal = document.getElementById('ram-val');
+  const ramBar = document.getElementById('ram-bar');
+  const tempVal = document.getElementById('temp-val');
+  const tempBar = document.getElementById('temp-bar');
+  const thrVal = document.getElementById('thr-val');
+  const thrBar = document.getElementById('thr-bar');
+  const warnBanner = document.getElementById('warn-banner');
+  const warnDetail = document.getElementById('warn-detail');
+  const successBanner = document.getElementById('success-banner');
+  const fixBtn = document.getElementById('fix-btn');
+  const logEl = document.getElementById('event-log');
+  const clockEl = document.getElementById('clock');
+
+  let cpu = 24, ram = 41, temp = 36, thr = 12;
+  let isHanging = false, isFixed = false;
+  let hangTimer;
+
+  function getColor(v) {
+    if (v < 60) return '#639922';
+    if (v < 80) return '#EF9F27';
+    return '#E24B4A';
+  }
+
+  function setBar(bar, valEl, v, unit) {
+    const pct = Math.min(v, 100);
+    bar.style.width = pct + '%';
+    bar.style.background = getColor(pct);
+    valEl.style.color = getColor(pct);
+    valEl.textContent = Math.round(v) + (unit || '%');
+  }
+
+  function getTime() {
+    const d = new Date();
+    return d.getHours().toString().padStart(2,'0') + ':' +
+           d.getMinutes().toString().padStart(2,'0') + ':' +
+           d.getSeconds().toString().padStart(2,'0');
+  }
+
+  function addLog(msg, cls) {
+    const row = document.createElement('div');
+    row.className = 'log-entry';
+    row.innerHTML = `<span class="log-time">${getTime()}</span><span class="${cls||''}">${msg}</span>`;
+    logEl.prepend(row);
+    while (logEl.children.length > 8) logEl.removeChild(logEl.lastChild);
+  }
+
+  function updateProcesses(hanging) {
+    const procs = hanging ? [
+      { name:'com.ui.launcher',   mem:'28 MB',  badge:'badge-normal',   label:'normal' },
+      { name:'com.android.phone', mem:'44 MB',  badge:'badge-normal',   label:'normal' },
+      { name:'surfaceflinger',    mem:'189 MB', badge:'badge-high',     label:'high' },
+      { name:'mediaserver',       mem:'312 MB', badge:'badge-critical', label:'critical' },
+      { name:'zygote64 (leaked)', mem:'521 MB', badge:'badge-critical', label:'critical' },
+    ] : [
+      { name:'com.ui.launcher',   mem:'28 MB', badge:'badge-normal', label:'normal' },
+      { name:'com.android.phone', mem:'44 MB', badge:'badge-normal', label:'normal' },
+      { name:'com.google.gms',    mem:'62 MB', badge:'badge-normal', label:'normal' },
+    ];
+    document.getElementById('proc-list').innerHTML = procs.map(p => `
+      <div class="process-item">
+        <div><div class="proc-name">${p.name}</div><div class="proc-mem">${p.mem}</div></div>
+        <span class="proc-badge ${p.badge}">${p.label}</span>
+      </div>`).join('');
+  }
+
+  function tick() {
+    if (isHanging && !isFixed) {
+      cpu  = Math.min(98, cpu  + (Math.random() * 4));
+      ram  = Math.min(97, ram  + (Math.random() * 3));
+      temp = Math.min(88, temp + (Math.random() * 2));
+      thr  = Math.min(64, thr  + Math.floor(Math.random() * 3));
+    } else if (!isHanging) {
+      cpu  = 20 + Math.random() * 15;
+      ram  = 35 + Math.random() * 12;
+      temp = 33 + Math.random() * 6;
+      thr  = 10 + Math.floor(Math.random() * 5);
+    }
+    setBar(cpuBar,  cpuVal,  cpu);
+    setBar(ramBar,  ramVal,  ram);
+    setBar(tempBar, tempVal, temp, '°');
+    const thrPct = (thr / 64) * 100;
+    thrBar.style.width = thrPct + '%';
+    thrBar.style.background = getColor(thrPct);
+    thrVal.textContent = Math.round(thr);
+    thrVal.style.color = getColor(thrPct);
+    const h = new Date().getHours().toString().padStart(2,'0');
+    const m = new Date().getMinutes().toString().padStart(2,'0');
+    clockEl.textContent = h + ':' + m;
+  }
+
+  function simulateHang() {
+    if (isHanging) return;
+    isHanging = true; isFixed = false;
+    successBanner.classList.remove('visible');
+    addLog('Spike detected — monitoring…', 'log-warn');
+    hangTimer = setTimeout(() => {
+      warnDetail.textContent = 'Memory leak + CPU overload detected';
+      warnBanner.classList.add('visible');
+      fixBtn.classList.add('visible');
+      addLog('Hang threshold crossed — action needed', 'log-warn');
+      updateProcesses(true);
+    }, 1800);
+  }
+
+  function fixHang() {
+    if (!isHanging || isFixed) return;
+    isFixed = true;
+    warnBanner.classList.remove('visible');
+    fixBtn.classList.remove('visible');
+    fixBtn.style.animation = 'none';
+    addLog('Killing leaked processes…', 'log-fix');
+    setTimeout(() => addLog('Releasing cached memory…', 'log-fix'), 300);
+    setTimeout(() => addLog('Flushing thread pool…', 'log-fix'), 600);
+    setTimeout(() => {
+      cpu = 18; ram = 38; temp = 34; thr = 11;
+      tick();
+      isHanging = false;
+      updateProcesses(false);
+      successBanner.classList.add('visible');
+      addLog('System restored — all clear', 'log-fix');
+    }, 1000);
+  }
+
+  function resetSim() {
+    isHanging = false; isFixed = false;
+    cpu = 24; ram = 41; temp = 36; thr = 12;
+    warnBanner.classList.remove('visible');
+    fixBtn.classList.remove('visible');
+    fixBtn.style.animation = '';
+    successBanner.classList.remove('visible');
+    updateProcesses(false);
+    addLog('Demo reset', '');
+    if (hangTimer) clearTimeout(hangTimer);
+    tick();
+  }
+
+  fixBtn.addEventListener('click', fixHang);
+  setInterval(tick, 1200);
+  tick();
+</script>
+</body>
+</html>
